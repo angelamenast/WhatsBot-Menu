@@ -15,6 +15,15 @@ test('la cuenta tiene contraseña con el proveedor email, con la marca password_
   assert.equal(accountHasPassword({ app_metadata: { providers: ['google', 'email'] } }), true);
   assert.equal(accountHasPassword({ app_metadata: { providers: ['google'], password_set: true } }), true);
   assert.equal(accountHasPassword({}), true);
+  // GoTrue puede crear la identidad 'email' al poner la primera contraseña sin tocar providers todavía.
+  assert.equal(accountHasPassword({ app_metadata: { providers: ['google'] }, identities: [{ provider: 'google' }, { provider: 'email' }] }), true);
+  assert.equal(accountHasPassword({ app_metadata: { providers: ['google'] }, identities: [{ provider: 'google' }] }), false);
+});
+test('tras crear la contraseña se relee la cuenta sin reutilizar una lectura anterior', async () => {
+  const integration = await read('../src/services/view-integration.ts');
+  assert.match(integration, /syncUserSession\(\{ force: true \}\)/);
+  assert.match(integration, /accountHasPassword\(updated\)/);
+  assert.match(await read('../src/services/userSession.ts'), /if \(!options\.force && pending && pendingToken === token\) return pending/);
 });
 test('el único paso del onboarding es crear la contraseña', () => {
   assert.deepEqual(pendingSteps(true), []);
@@ -31,7 +40,7 @@ test('sin contraseña cualquier pantalla lleva a crearla; Perfil y Soporte no re
 });
 test('el front usa la misma regla que el backend para saber si hay contraseña', async () => {
   const backend = await read('../../Backend/src/modules/auth/infrastructure/presentation/controllers/account.controller.ts');
-  assert.match(backend, /providers\.includes\('email'\) \|\| user\.app_metadata\?\.password_set === true/);
+  assert.match(backend, /providers\.includes\('email'\) \|\| user\.app_metadata\?\.password_set === true\s*\|\| Boolean\(user\.identities\?\.some\(identity => identity\.provider === 'email'\)\)/);
   assert.match(backend, /updateUserById\(request\.user\.id, \{ app_metadata: \{ password_set: true \} \}\)/);
 });
 test('el onboarding ya no depende del checklist del negocio', async () => {
