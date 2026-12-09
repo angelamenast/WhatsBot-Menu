@@ -16,11 +16,14 @@ import { APP_GUARD } from '@nestjs/core';
 import { AgentModule } from './modules/agent/agent.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { NegocioSetupModule } from './modules/negocio-setup/negocio-setup.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { EventosModule } from './shared/events/eventos.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env.local', '.env'] }),
     EventEmitterModule.forRoot(),
+    EventosModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,  // ventana de 60 segundos
@@ -37,6 +40,7 @@ import { NegocioSetupModule } from './modules/negocio-setup/negocio-setup.module
     OrdersModule,
     CatalogModule,
     NegocioSetupModule,
+    NotificationsModule,
   ],
   controllers: [AppController, HealthController],     
   providers: [AppService, 

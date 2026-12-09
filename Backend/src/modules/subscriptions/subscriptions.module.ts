@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from '../auth/auth.module';
 import { BusinessModule } from '../business/business.module';
@@ -15,8 +14,8 @@ import { SupabaseSuscripcionConsultaRepository } from './infrastructure/persiste
 import { SupabaseVencimientosRepository } from './infrastructure/persistence/supabase-vencimientos.repository';
 import { PlanActivoGuard } from './infrastructure/presentation/guards/plan-activo.guard';
 import { SubscriptionPlanStatusAdapter } from './infrastructure/adapters/subscription-plan-status.adapter';
-import { LogCorreoAdapter } from './infrastructure/adapters/log-correo.adapter';
-import { ResendCorreoAdapter } from './infrastructure/adapters/resend-correo.adapter';
+import { AlertasCorreoAdapter } from './infrastructure/adapters/alertas-correo.adapter';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { VencimientosJob } from './infrastructure/jobs/vencimientos.job';
 import { SubscriptionsJobsController } from './infrastructure/presentation/controllers/subscriptions-jobs.controller';
 import { JobsSecretGuard } from './infrastructure/presentation/guards/jobs-secret.guard';
@@ -32,6 +31,8 @@ import { WompiPaymentGatewayAdapter } from '../payments/infrastructure/adapters/
     AuthModule,
     // BusinessModule exporta NEGOCIO_REPOSITORY, que resuelve el negocio del usuario autenticado.
     BusinessModule,
+    // Enviador de correos compartido (ENVIADOR_CORREO) para las alertas de vencimiento.
+    NotificationsModule,
     // Activa los @Cron de la aplicación. Se registra aquí para no tocar app.module.ts; si otro
     // módulo necesita tareas programadas, moverlo a AppModule y quitarlo de aquí (registrarlo
     // dos veces duplicaría las ejecuciones).
@@ -56,30 +57,10 @@ import { WompiPaymentGatewayAdapter } from '../payments/infrastructure/adapters/
     { provide: SUSCRIPCION_REPOSITORY, useExisting: SupabaseSuscripcionRepository },
     WompiPaymentGatewayAdapter,
     { provide: PAYMENT_GATEWAY, useExisting: WompiPaymentGatewayAdapter },
-    // Proveedor de correo elegido por EMAIL_PROVIDER: "log" (por defecto, solo escribe en el
-    // log) o "resend" (envío real; exige RESEND_API_KEY y EMAIL_FROM al arrancar).
-    LogCorreoAdapter,
-    ResendCorreoAdapter,
-    {
-      provide: CORREO_PORT,
-      inject: [ConfigService, LogCorreoAdapter, ResendCorreoAdapter],
-      useFactory: (
-        configService: ConfigService,
-        logCorreoAdapter: LogCorreoAdapter,
-        resendCorreoAdapter: ResendCorreoAdapter,
-      ) => {
-        const proveedor = configService.get<string>('EMAIL_PROVIDER') ?? 'log';
-        switch (proveedor) {
-          case 'log':
-            return logCorreoAdapter;
-          case 'resend':
-            resendCorreoAdapter.validarConfiguracion();
-            return resendCorreoAdapter;
-          default:
-            throw new Error(`EMAIL_PROVIDER inválido: "${proveedor}". Valores permitidos: "log", "resend".`);
-        }
-      },
-    },
+    // Las alertas se arman aquí y las entrega el enviador de NotificationsModule, que elige el
+    // proveedor con EMAIL_PROVIDER ("log" por defecto o "resend").
+    AlertasCorreoAdapter,
+    { provide: CORREO_PORT, useExisting: AlertasCorreoAdapter },
     VencimientosJob,
     JobsSecretGuard,
     PlanActivoGuard,

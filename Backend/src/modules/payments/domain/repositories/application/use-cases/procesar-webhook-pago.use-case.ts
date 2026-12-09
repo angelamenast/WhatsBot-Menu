@@ -1,4 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { PUBLICADOR_EVENTOS } from '../../../../../../shared/events/publicador-eventos.port';
+import type { PublicadorEventosPort } from '../../../../../../shared/events/publicador-eventos.port';
+import { PAGO_PROCESADO_EVENT } from '../../../../../../shared/events/pago-procesado.event';
+import type { PagoProcesadoEvent } from '../../../../../../shared/events/pago-procesado.event';
 import type { TransaccionPagoRepository } from '../../transaccion-pago.repository';
 import { TRANSACCION_PAGO_REPOSITORY } from '../../transaccion-pago.repository';
 import type { SuscripcionRepository } from '../../suscripcion.repository';
@@ -17,6 +21,8 @@ export class ProcesarWebhookPagoUseCase {
     @Inject(TRANSACCION_PAGO_REPOSITORY) private readonly transaccionRepository: TransaccionPagoRepository,
     @Inject(SUSCRIPCION_REPOSITORY) private readonly suscripcionRepository: SuscripcionRepository,
     @Inject(PLAN_REPOSITORY) private readonly planRepository: PlanRepository,
+    // Opcional: avisa a notifications para el correo del resultado; no espera ni afecta el webhook.
+    @Optional() @Inject(PUBLICADOR_EVENTOS) private readonly eventos?: PublicadorEventosPort,
   ) {}
 
   async execute(command: ProcesarWebhookPagoCommand, ahora: Date = new Date()): Promise<void> {
@@ -39,6 +45,7 @@ export class ProcesarWebhookPagoUseCase {
 
     if (command.estadoTransaccion !== 'APPROVED') {
       await this.transaccionRepository.actualizarEstado(transaccion.id, 'rechazado');
+      this.publicarPago({ transaccionId: transaccion.id, suscripcionId: transaccion.suscripcionId, estado: 'rechazado', esRenovacion: false, occurredAt: ahora });
       return;
     }
 
@@ -64,5 +71,15 @@ export class ProcesarWebhookPagoUseCase {
       fechaFin: calcularNuevaFechaFin(esRenovacion ? suscripcion.fechaFin : null, ahora, plan.duracionMeses),
     });
     await this.transaccionRepository.actualizarEstado(transaccion.id, 'aprobado');
+    this.publicarPago({ transaccionId: transaccion.id, suscripcionId: suscripcion.id, estado: 'aprobado', esRenovacion, occurredAt: ahora });
+  }
+
+  // Nunca lanza: un fallo al avisar (correo) no puede hacer fallar el webhook ni que Wompi reintente.
+  private publicarPago(evento: PagoProcesadoEvent): void {
+    try {
+      this.eventos?.publicar(PAGO_PROCESADO_EVENT, evento);
+    } catch {
+      // El listener registra sus propios errores.
+    }
   }
 }
