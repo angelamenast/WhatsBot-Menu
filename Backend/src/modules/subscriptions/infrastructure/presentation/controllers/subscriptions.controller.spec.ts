@@ -34,6 +34,7 @@ describe('SubscriptionsController — renovación', () => {
       {} as ObtenerEstadoSuscripcionUseCase,
       iniciarRenovacion,
       consultarRenovacion,
+      { execute: jest.fn() } as any,
       configService,
     );
   });

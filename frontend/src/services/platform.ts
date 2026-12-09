@@ -1,3 +1,4 @@
+import type { TokenUsage } from './token-usage';
 import { request } from '../api/http';
 export interface Business { id: string; nombreNegocio: string; numeroWhatsapp: string | null; descripcion: string | null }
 export interface Plan { id: string; nombre: string; precio: number; limiteMensajes: number | null; limiteTokens: number | null; duracionMeses: number }
@@ -26,6 +27,7 @@ export const platform = {
   saveBusiness: (exists: boolean, data: { nombre_negocio: string; numero_whatsapp?: string; descripcion?: string }) => request<Business>(exists ? '/business/mine' : '/business', json(exists ? 'PATCH' : 'POST', data)),
   profile: (data: { nombre?: string; email?: string; password?: string; currentPassword?: string }) => request<{ user: User }>('/auth/account', json('PATCH', data)),
   plans: () => request<Plan[]>('/payments/plans', {}, false),
+  usage: () => request<TokenUsage>('/subscriptions/usage'),
   subscription: () => request<Subscription>('/subscriptions/status'),
   checkout: (planId: string) => request<{ paymentUrl: string; suscripcionId: string }>('/payments/generate-link', json('POST', { planId })),
   renew: (confirmed = false) => request<{ referencia: string; paymentUrl: string }>('/subscriptions/renewal', json('POST', { confirmarRenovacionAnticipada: confirmed })),
