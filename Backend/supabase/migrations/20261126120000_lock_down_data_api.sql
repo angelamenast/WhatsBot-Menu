@@ -69,16 +69,29 @@ end
 $$;
 
 -- d) Funciones: solo las ejecuta el backend (service_role).
---    El snapshot ya revoca PUBLIC, pero los privilegios por defecto de Supabase
---    pueden haber dado EXECUTE explícito a anon/authenticated; se revoca aquí.
-revoke all on function public.consultar_cuota_tokens(uuid) from public, anon, authenticated;
-revoke all on function public.crear_pedido(uuid, uuid, uuid, jsonb) from public, anon, authenticated;
-revoke all on function public.periodo_uso_actual(timestamptz, timestamptz) from public, anon, authenticated;
-revoke all on function public.registrar_consumo_ia(uuid, uuid, uuid, integer, integer) from public, anon, authenticated;
-
-grant execute on function public.consultar_cuota_tokens(uuid) to service_role;
-grant execute on function public.crear_pedido(uuid, uuid, uuid, jsonb) to service_role;
-grant execute on function public.periodo_uso_actual(timestamptz, timestamptz) to service_role;
-grant execute on function public.registrar_consumo_ia(uuid, uuid, uuid, integer, integer) to service_role;
+--    Se recorren todas las funciones de public en lugar de nombrarlas, porque la
+--    firma puede variar entre entornos (p. ej. registrar_consumo_ia ganó el
+--    parámetro p_modelo en 20261103140000). Se excluyen las que pertenecen a
+--    extensiones.
+do $$
+declare
+  f record;
+begin
+  for f in
+    select p.oid::regprocedure as firma
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prokind = 'f'
+      and not exists (
+        select 1 from pg_depend d
+        where d.objid = p.oid and d.deptype = 'e'
+      )
+  loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.firma);
+    execute format('grant execute on function %s to service_role', f.firma);
+  end loop;
+end
+$$;
 
 commit;
