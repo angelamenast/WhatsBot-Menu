@@ -29,11 +29,14 @@ Impacto: uso del servicio sin pago, consumo ilimitado del modelo de lenguaje (co
 
 ## Evidencia ANTES
 
-Fecha: `[dd/mm/aaaa]` · Proyecto: Supabase de **pruebas**
+Fecha: 08/12/2026 · Proyecto: Supabase de **pruebas** (`lecdcunmhvqydkncnwkd`)
 
-```text
-[Pegar aquí la salida completa de: CONFIRM_TEST_PROJECT=yes npm run security:rls-check]
-```
+**No hay medición ANTES en el proyecto de pruebas.** Cuando se ejecutó el script por primera vez, la base de pruebas estaba vacía (sin planes, negocios ni usuarios), así que falló en la preparación (`No hay planes en el proyecto de pruebas`, código de salida 2) sin ejecutar ningún caso. Cuando se cargaron los planes, las tres migraciones ya estaban aplicadas.
+
+La vulnerabilidad se respalda con el análisis de la sección **Hallazgo**: políticas sin `FOR` ni `TO` y `GRANT ALL` a `anon` y `authenticated`. Si se necesita la medición, hay dos opciones:
+
+- en pruebas: aplicar `supabase/rollback/20261126120000_lock_down_data_api.rollback.sql`, ejecutar `security:rls-check`, guardar la salida aquí y volver a aplicar la migración;
+- en producción: guardar la salida de `scripts/security/verify-rls.sql` **antes** de aplicar las migraciones (paso 1 de la verificación en producción).
 
 ## Corrección
 
@@ -51,11 +54,33 @@ Medidas complementarias:
 
 ## Evidencia DESPUÉS
 
-Fecha: `[dd/mm/aaaa]` · Proyecto: Supabase de **pruebas**
+Fecha: 08/12/2026 · Proyecto: Supabase de **pruebas** (`lecdcunmhvqydkncnwkd`)
+
+Con las tres migraciones aplicadas a mano en el SQL Editor y los planes `Básico` y `Pro` cargados con `seed-planes.js`:
 
 ```text
-[Pegar aquí la salida de security:rls-check después de aplicar la migración. Esperado: T1–T5 BLOQUEADO, T6/T7 OK, código de salida 0]
+> backend@0.0.1 security:rls-check
+> node scripts/security/rls-attack-check.mjs
+
+Proyecto destino: lecdcunmhvqydkncnwkd.supabase.co
+
+| Caso | Resultado | Detalle |
+|---|---|---|
+| T1 INSERT suscripción activa hasta 2099 | BLOQUEADO | 42501 |
+| T2 UPDATE suscripción propia a activa/2099 | BLOQUEADO | 42501 |
+| T3 INSERT transacción de pago aprobada | BLOQUEADO | 42501 |
+| T4 UPDATE/DELETE contador de uso propio | BLOQUEADO | 42501/42501 |
+| T5 UPDATE negocio propio | BLOQUEADO | 42501 |
+| T6 CONTROL: SELECT datos del negocio de B | OK (0 filas) | 42501/42501 |
+| T7 CONTROL: anon sin sesión lee planes/negocios | OK | planes: 42501; negocios: 42501 |
+
+Vulnerables: 0 · Fugas: 0
+EXIT_CODE=0
 ```
+
+Resultado: T1–T5 BLOQUEADO, T6 y T7 OK y código de salida 0, como se esperaba. `42501` es *permission denied*: después de la migración, `anon` y `authenticated` no tienen privilegios sobre las tablas. El script borró al terminar los usuarios y datos de prueba que creó; se comprobó que `negocios`, `suscripciones` y `usuarios` quedaron con 0 filas.
+
+Pendiente en pruebas: `20261126120200_set_plan_token_limits.sql` se aplicó cuando aún no había planes, así que no actualizó ninguna fila. Hay que volver a ejecutarla ahora que existen `Básico` y `Pro`.
 
 ## Verificación en producción
 
