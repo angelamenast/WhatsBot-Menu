@@ -1,90 +1,73 @@
 ---
-
+// Conversación ilustrativa (negocio y datos de ejemplo): muestra lo que hace el agente sin prometer cifras.
+const chat = [
+  { from: "client", text: "Hola, ¿qué arepas tienen hoy?" },
+  { from: "bot", text: "¡Hola! Hoy tenemos arepa de queso ($6.000), de carne desmechada ($9.500) y mixta ($11.000). ¿Cuál te provoca?" },
+  { from: "client", text: "Dos de carne y un jugo de lulo, porfa" },
+  { from: "bot", text: "Listo: 2 arepas de carne y 1 jugo de lulo. Total $23.500. ¿Confirmo tu pedido?" },
+];
 ---
 
-<section class="relative pt-24 pb-32 overflow-hidden">
-  <div
-    class="absolute top-0 right-0 -mr-[20%] -mt-[10%] w-[60%] h-[80%] rounded-full bg-orange-light/50 blur-3xl -z-10"
-  >
-  </div>
-  <div
-    class="absolute bottom-0 left-0 -ml-[10%] -mb-[10%] w-[40%] h-[60%] rounded-full bg-orange-subtle blur-3xl -z-10"
-  >
-  </div>
+<section class="relative pt-16 pb-24 lg:pt-24 lg:pb-32 overflow-hidden">
+  <div class="absolute top-0 right-0 -mr-[20%] -mt-[10%] w-[60%] h-[80%] rounded-full bg-orange-light/50 blur-3xl -z-10"></div>
+  <div class="absolute bottom-0 left-0 -ml-[10%] -mb-[10%] w-[40%] h-[60%] rounded-full bg-orange-subtle blur-3xl -z-10"></div>
 
-  <div
-    class="max-w-7xl mx-auto px-gutter-mobile md:px-gutter-desktop grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-center"
-  >
-    <div class="lg:col-span-6 flex flex-col gap-unit-sm">
-      <div
-        class="inline-flex items-center gap-2 bg-orange-light/60 border border-primary/40 px-3 py-1 rounded-full w-fit mb-4"
-      >
-        <span class="material-symbols-outlined text-primary text-[18px]"
-          >auto_awesome</span
-        >
-        <span
-          class="text-xs text-primary uppercase tracking-wider font-semibold"
-          >Nuevo: IA Conversacional 2.0</span
-        >
-      </div>
-      <h1
-        class="text-4xl lg:text-5xl font-bold text-on-surface text-balance leading-tight"
-      >
-        Convierte tu WhatsApp en un <span class="text-primary"
-          >vendedor experto</span
-        >.
+  <div class="max-w-7xl mx-auto px-gutter-mobile md:px-gutter-desktop grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <div class="lg:col-span-6 flex flex-col">
+      <span class="inline-flex items-center gap-2 bg-orange-light/60 border border-primary/30 px-3 py-1 rounded-full w-fit mb-6 text-xs text-primary uppercase tracking-wider font-semibold">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+        Agente de IA para WhatsApp
+      </span>
+      <h1 class="text-4xl lg:text-6xl font-extrabold text-on-surface text-balance leading-[1.1] tracking-tight">
+        Convierte tu WhatsApp en un <span class="text-primary">vendedor que nunca descansa</span>.
       </h1>
-      <p class="text-lg text-on-surface-variant mt-4 max-w-[480px]">
-        Automatiza tus ventas, responde consultas al instante y gestiona pedidos
-        24/7 sin perder el toque humano. Diseñado para operaciones de ventas
-        profesionales.
+      <p class="text-lg text-on-surface-variant mt-6 max-w-[520px]">
+        Tremia responde a tus clientes con la información de tu catálogo, toma sus pedidos y los deja listos en un
+        tablero para que tú solo los confirmes.
       </p>
-      <div class="flex flex-col sm:flex-row items-center gap-unit-sm mt-8">
-        <button
-          class="w-full sm:w-auto bg-primary hover:bg-secondary text-on-primary px-6 py-3 rounded-lg font-semibold transition-all duration-300 shadow-md"
-          >Comenzar Prueba Gratis</button
-        >
+      <div class="flex flex-col sm:flex-row gap-3 mt-8">
+        <a href="/register" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-secondary text-on-primary px-6 py-3.5 rounded-xl font-semibold transition-colors shadow-md">
+          Crear mi cuenta
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a href="#planes" class="inline-flex items-center justify-center bg-surface-container-lowest border border-outline-variant hover:border-primary hover:text-primary text-on-surface px-6 py-3.5 rounded-xl font-semibold transition-colors">
+          Ver planes
+        </a>
       </div>
-      <div class="flex items-center gap-unit-xs mt-6 text-on-surface-variant">
-        <span class="material-symbols-outlined fill text-[#F59E0B] text-[20px]"
-          >star</span
-        >
-        <span class="material-symbols-outlined fill text-[#F59E0B] text-[20px]"
-          >star</span
-        >
-        <span class="material-symbols-outlined fill text-[#F59E0B] text-[20px]"
-          >star</span
-        >
-        <span class="material-symbols-outlined fill text-[#F59E0B] text-[20px]"
-          >star</span
-        >
-        <span class="material-symbols-outlined fill text-[#F59E0B] text-[20px]"
-          >star</span
-        >
-        <span class="text-sm ml-2 font-medium">5.0 de +500 negocios</span>
-      </div>
+      <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-on-surface-variant">
+        <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">check</span>Atiende a cualquier hora</li>
+        <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">check</span>Habla con el tono de tu negocio</li>
+        <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">check</span>Pagos en pesos colombianos</li>
+      </ul>
     </div>
 
-    <div class="lg:col-span-6 relative mt-12 lg:mt-0">
-      <div
-        class="relative w-full aspect-[4/3] rounded-xl overflow-hidden ambient-shadow-lg bg-surface-container-lowest border border-border-technical"
-      >
-        <div
-          class="w-full h-full bg-cover bg-center"
-          style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAdiuzf8t5nLb6BH7bTc8koa4m1ZIPkKWcE-EdYosyZlbwj6Qn3s09EgYoXT7jPLLFJeSk2kBv6l_thUvlXbLwnDNnTxeFIXZXpQbkWLinEKNV7vkBEHpO3wMoC32ogh9y3kGcOe67rt6w-ssQhNr6FEUUzTiSuU93qUCjmyHYb3Pv2aLEIIJ36T_NLb8i1baHq-ubVQV72ZqPpagworkRMU_lL3I2v-AEQSOesdpa4jiBHJxqPlOIs')"
-        >
+    <div class="lg:col-span-6 relative">
+      <figure class="relative mx-auto w-full max-w-md rounded-3xl overflow-hidden ambient-shadow-lg border border-border-technical bg-[#efeae2]" aria-label="Ejemplo de conversación atendida por el agente">
+        <div class="flex items-center gap-3 bg-[#075e54] px-5 py-4 text-white">
+          <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-bold">AD</div>
+          <div>
+            <p class="font-semibold leading-tight">Arepas Doña Rosa</p>
+            <p class="text-xs text-white/80">en línea · responde Tremia</p>
+          </div>
         </div>
-      </div>
-      <div
-        class="absolute -bottom-6 -left-6 bg-surface-container-lowest p-4 rounded-xl ambient-shadow-lg border border-border-technical flex items-center gap-unit-sm animate-[bounce_4s_infinite]"
-      >
+        <div class="flex flex-col gap-3 p-5 pb-12">
+          {chat.map((message) => (
+            <p class={message.from === "client"
+              ? "self-end max-w-[80%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-4 py-2.5 text-sm text-zinc-800 shadow-sm"
+              : "self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-4 py-2.5 text-sm text-zinc-800 shadow-sm"}>
+              {message.text}
+            </p>
+          ))}
+        </div>
+        <figcaption class="sr-only">Conversación de ejemplo con un negocio ficticio.</figcaption>
+      </figure>
+      <div class="absolute -bottom-8 right-0 sm:-right-2 bg-surface-container-lowest p-4 rounded-2xl ambient-shadow-lg border border-border-technical flex items-center gap-3">
         <div class="bg-orange-light p-2 rounded-lg">
-          <span class="material-symbols-outlined text-primary">trending_up</span
-          >
+          <span class="material-symbols-outlined text-primary" aria-hidden="true">receipt_long</span>
         </div>
         <div>
-          <p class="text-xs text-on-surface-variant">Conversión Promedio</p>
-          <p class="text-xl text-primary font-bold">+34%</p>
+          <p class="text-xs text-on-surface-variant">Nuevo pedido en tu tablero</p>
+          <p class="text-base text-on-surface font-bold">#a3f1c9e2 · $23.500</p>
         </div>
       </div>
     </div>

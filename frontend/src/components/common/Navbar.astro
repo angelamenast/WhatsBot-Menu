@@ -10,39 +10,59 @@ const { variant = "public" } = Astro.props;
 
 {variant === "public" ? (
   /* --- VARIANTE 1: NAVBAR PÚBLICO (LANDING PAGE) --- */
-  <nav class="bg-surface sticky top-0 z-50 border-b border-surface-variant backdrop-blur-md bg-surface/90">
+  <nav class="bg-surface/90 sticky top-0 z-50 border-b border-surface-variant backdrop-blur-md" aria-label="Principal">
     <div class="flex justify-between items-center w-full px-gutter-mobile md:px-gutter-desktop py-4 max-w-7xl mx-auto">
       <Logo />
 
-      <div class="hidden md:flex items-center gap-gutter-desktop">
-        <a class="text-on-surface-variant hover:text-primary transition-colors duration-300 font-medium" href="#product">
-          Product
-        </a>
-        <a class="text-on-surface-variant hover:text-primary transition-colors duration-300 font-medium" href="#solutions">
-          Solutions
-        </a>
-        <a class="text-on-surface-variant hover:text-primary transition-colors duration-300 font-medium" href="#pricing">
-          Pricing
-        </a>
-        <a class="text-on-surface-variant hover:text-primary transition-colors duration-300 font-medium" href="#resources">
-          Resources
-        </a>
+      <div class="hidden md:flex items-center gap-8">
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-medium" href="#como-funciona">Cómo funciona</a>
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-medium" href="#funciones">Funciones</a>
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-medium" href="#planes">Planes</a>
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-medium" href="#preguntas">Preguntas</a>
       </div>
 
-      <div class="hidden md:flex items-center gap-unit-sm">
-        <a href="/auth/login" class="text-on-surface-variant hover:text-primary transition-colors duration-300 px-3 py-2 font-medium">
-          Log In
-        </a>
-        <a href="/register" class="bg-primary hover:bg-secondary text-white font-semibold px-4 py-2 rounded-lg transition-colors">
-          Get Started
-        </a>
+      <div class="hidden md:flex items-center gap-2">
+        <a data-guest-only href="/auth/login" class="text-on-surface-variant hover:text-primary transition-colors px-3 py-2 font-medium">Iniciar sesión</a>
+        <a data-guest-only href="/register" class="bg-primary hover:bg-secondary text-white font-semibold px-4 py-2 rounded-lg transition-colors">Crear cuenta</a>
+        <a data-user-only hidden href="/orders" class="bg-primary hover:bg-secondary text-white font-semibold px-4 py-2 rounded-lg transition-colors">Ir a mi panel</a>
       </div>
 
-      <button class="md:hidden text-on-surface-variant p-2 cursor-pointer" type="button" aria-label="Menú">
-        <span class="material-symbols-outlined">menu</span>
+      <button id="btn-public-menu" class="md:hidden text-on-surface-variant p-2 cursor-pointer" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="public-menu">
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
       </button>
     </div>
+
+    <div id="public-menu" class="md:hidden border-t border-surface-variant bg-surface px-gutter-mobile py-4 flex flex-col gap-1" hidden>
+      <a class="py-2 font-medium text-on-surface-variant" href="#como-funciona">Cómo funciona</a>
+      <a class="py-2 font-medium text-on-surface-variant" href="#funciones">Funciones</a>
+      <a class="py-2 font-medium text-on-surface-variant" href="#planes">Planes</a>
+      <a class="py-2 font-medium text-on-surface-variant" href="#preguntas">Preguntas</a>
+      <div class="mt-3 flex flex-col gap-2">
+        <a data-guest-only href="/auth/login" class="text-center rounded-lg border border-outline-variant px-4 py-2.5 font-semibold text-on-surface">Iniciar sesión</a>
+        <a data-guest-only href="/register" class="text-center rounded-lg bg-primary px-4 py-2.5 font-semibold text-white">Crear cuenta</a>
+        <a data-user-only hidden href="/orders" class="text-center rounded-lg bg-primary px-4 py-2.5 font-semibold text-white">Ir a mi panel</a>
+      </div>
+    </div>
   </nav>
+  <script>
+    import { hasVerifiedSession } from "../../api/http";
+    // Con la sesión abierta, el inicio no invita a entrar otra vez: lleva al panel.
+    const loggedIn = hasVerifiedSession();
+    document.querySelectorAll<HTMLElement>("[data-guest-only]").forEach((link) => { link.hidden = loggedIn; });
+    document.querySelectorAll<HTMLElement>("[data-user-only]").forEach((link) => { link.hidden = !loggedIn; });
+    const toggle = document.getElementById("btn-public-menu");
+    const menu = document.getElementById("public-menu");
+    const setOpen = (open: boolean) => {
+      if (!toggle || !menu) return;
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+      const icon = toggle.querySelector("span");
+      if (icon) icon.textContent = open ? "close" : "menu";
+    };
+    toggle?.addEventListener("click", () => setOpen(Boolean(menu?.hidden)));
+    menu?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
+  </script>
 ) : (
   /* --- VARIANTE 2: NAVBAR PRIVADO (PANEL Y DASHBOARD DE LA APP) --- */
   <header class="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-xs z-40 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-surface-container-high">

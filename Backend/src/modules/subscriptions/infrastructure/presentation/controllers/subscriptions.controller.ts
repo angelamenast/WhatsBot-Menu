@@ -23,6 +23,7 @@ import type {
 import { IniciarRenovacionUseCase } from '../../../application/use-cases/iniciar-renovacion.use-case';
 import type { IniciarRenovacionResult } from '../../../application/use-cases/iniciar-renovacion.use-case';
 import { ConsultarRenovacionUseCase } from '../../../application/use-cases/consultar-renovacion.use-case';
+import { ObtenerConsumoTokensUseCase } from '../../../application/use-cases/obtener-consumo-tokens.use-case';
 import type { EstadoRenovacion } from '../../../application/use-cases/consultar-renovacion.use-case';
 import { ObtenerEstadoSuscripcionCommand } from '../../../application/dto/obtener-estado-suscripcion.command';
 import { IniciarRenovacionCommand } from '../../../application/dto/iniciar-renovacion.command';
@@ -43,6 +44,15 @@ export interface EstadoSuscripcionResponse {
   diasRestantes: number | null;
   puedeEditar: boolean;
   alerta: AlertaSuscripcion | null;
+}
+
+export interface ConsumoTokensResponse {
+  planVigente: boolean;
+  tokensUsados: number;
+  limiteTokens: number | null;
+  porcentajeUsado: number | null;
+  periodoInicio: string | null;
+  periodoFin: string | null;
 }
 
 export interface ConsultarRenovacionResponse {
@@ -74,6 +84,7 @@ export class SubscriptionsController {
     private readonly obtenerEstadoSuscripcionUseCase: ObtenerEstadoSuscripcionUseCase,
     private readonly iniciarRenovacionUseCase: IniciarRenovacionUseCase,
     private readonly consultarRenovacionUseCase: ConsultarRenovacionUseCase,
+    private readonly obtenerConsumoTokensUseCase: ObtenerConsumoTokensUseCase,
     private readonly configService: ConfigService,
   ) {}
 
@@ -84,6 +95,17 @@ export class SubscriptionsController {
     );
 
     return toResponse(resultado);
+  }
+
+  // Consumo de tokens de IA del periodo actual del negocio del usuario (solo lectura).
+  @Get('usage')
+  async getUsage(@Req() req: AuthenticatedRequest): Promise<ConsumoTokensResponse> {
+    const consumo = await this.obtenerConsumoTokensUseCase.execute(req.user.id);
+    return {
+      ...consumo,
+      periodoInicio: consumo.periodoInicio?.toISOString() ?? null,
+      periodoFin: consumo.periodoFin?.toISOString() ?? null,
+    };
   }
 
   @Post('renewal')

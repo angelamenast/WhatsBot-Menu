@@ -6,6 +6,8 @@ import { setText as text, loadPageData, showBusinessSetup } from './page-data';
 import { rememberRedirect, showOnboardingBanner } from './onboarding-guard';
 import { accountHasPassword, pendingSteps, redirectFor } from './onboarding';
 import { emailChangeNotice, emailChangeResult } from './account-messages';
+import { describeUsage } from './token-usage';
+import { renderPlanCards, renderPlansMessage, periodLabel, isAnnual, sortPlans } from './plan-cards';
 
 // La integración modifica datos y eventos de los componentes originales, no su diseño.
 const path = location.pathname.replace(/\/$/, '') || '/';
@@ -108,31 +110,60 @@ export function resolvePlan(key: string, available: Plan[], billing = 'monthly')
   // La periodicidad sale de duracionMeses (API), no del nombre del plan.
   return candidates.find(plan => (plan.duracionMeses >= 12) === (billing === 'annual'));
 }
-const periodLabel = (plan: Plan) => plan.duracionMeses === 1 ? 'mes' : plan.duracionMeses === 12 ? 'año' : `${plan.duracionMeses} meses`;
 const billingLabel = (plan: Plan) => plan.duracionMeses === 1 ? 'Mensual' : plan.duracionMeses === 12 ? 'Anual' : `Cada ${plan.duracionMeses} meses`;
+let billingChoice = 'monthly';
+const plansFor = (billing: string) => plans.filter(plan => isAnnual(plan) === (billing === 'annual'));
 function selectedPlan() {
   const query = new URLSearchParams(location.search);
-  return resolvePlan(query.get('plan') || localStorage.getItem('checkout_plan') || 'pro', plans, query.get('billing') || localStorage.getItem('checkout_billing') || 'monthly');
+  const chosen = resolvePlan(query.get('plan') || localStorage.getItem('checkout_plan') || 'pro', plans, billingChoice);
+  if (chosen || path !== '/checkout/plans') return chosen;
+  // Sin elección previa se propone el plan más completo de la periodicidad visible.
+  const visible = sortPlans(plansFor(billingChoice));
+  return visible.find(plan => plan.limiteMensajes == null) ?? visible[visible.length - 1];
+}
+function choosePlan(plan: Plan) {
+  localStorage.setItem('checkout_plan', plan.id);
+  const url = new URL(location.href); url.searchParams.set('plan', plan.id); history.replaceState(null, '', url);
+  updateCheckout();
+}
+function paintPlanGrid(plan: Plan | undefined) {
+  const grid = $('#plans-grid'); if (!grid) return;
+  const toggle = $('#billing-toggle');
+  if (toggle) {
+    toggle.hidden = !(plans.some(isAnnual) && plans.some(item => !isAnnual(item)));
+    for (const option of toggle.querySelectorAll<HTMLElement>('[data-billing]')) {
+      const active = option.dataset.billing === billingChoice;
+      option.classList.toggle('bg-surface-container-lowest', active); option.classList.toggle('text-primary', active);
+      option.classList.toggle('shadow-sm', active); option.classList.toggle('font-bold', active); option.classList.toggle('text-on-surface-variant', !active);
+      option.setAttribute('aria-pressed', String(active));
+    }
+  }
+  const visible = plansFor(billingChoice);
+  if (!visible.length) { renderPlansMessage(grid, 'No hay planes disponibles en este momento. Escríbenos desde Soporte.'); return; }
+  renderPlanCards(grid, visible, { selectedId: plan?.id, actionLabel: (_, selected) => selected ? '✓ Plan seleccionado' : 'Elegir este plan', onSelect: choosePlan });
 }
 function updateCheckout() {
-  for (const card of document.querySelectorAll<HTMLElement>('.plan-card')) {
-    const plan = resolvePlan(card.dataset.plan || '', plans, localStorage.getItem('checkout_billing') || 'monthly');
-    const price = card.querySelector<HTMLElement>('.font-display-lg');
-    if (price) price.textContent = plan ? money(plan.precio) : 'No disponible';
-    const period = card.querySelector<HTMLElement>('.plan-period');
-    if (period) period.textContent = plan ? 'COP / ' + periodLabel(plan) : '';
-  }
   const plan = selectedPlan();
-  for (const selector of ['#summary-plan-title', '#pay-summary-plan']) text(selector, plan?.nombre || 'Selecciona un plan disponible');
+  paintPlanGrid(plan);
+  for (const selector of ['#summary-plan-title', '#pay-summary-plan']) text(selector, plan ? 'Plan ' + plan.nombre : 'Selecciona un plan disponible');
   for (const selector of ['#summary-base-price', '#order-total', '#pay-summary-subtotal', '#pay-summary-total']) text(selector, plan ? money(plan.precio) : '—');
-  for (const selector of ['#summary-discount-amount', '#pay-summary-discount']) text(selector, money(0));
   for (const selector of ['#summary-plan-billing', '#pay-summary-badge']) text(selector, plan ? billingLabel(plan) : 'Sin seleccionar');
   text('#summary-period', plan ? 'COP / ' + periodLabel(plan) : '');
   const proceed = $<HTMLButtonElement>('#btn-proceed-pay'); if (proceed) proceed.disabled = !plan;
 }
 async function checkout() {
-  plans = await platform.plans(); updateCheckout();
-  window.addEventListener('plan-changed', updateCheckout);
+  plans = await platform.plans();
+  const query = new URLSearchParams(location.search);
+  const exact = plans.find(plan => plan.id === (query.get('plan') || localStorage.getItem('checkout_plan')));
+  billingChoice = exact ? (isAnnual(exact) ? 'annual' : 'monthly') : (query.get('billing') || localStorage.getItem('checkout_billing') || 'monthly');
+  if (!plansFor(billingChoice).length) billingChoice = billingChoice === 'annual' ? 'monthly' : 'annual';
+  updateCheckout();
+  captureClick('#billing-toggle [data-billing]', option => {
+    billingChoice = option.dataset.billing === 'annual' ? 'annual' : 'monthly';
+    localStorage.setItem('checkout_billing', billingChoice); localStorage.removeItem('checkout_plan');
+    const url = new URL(location.href); url.searchParams.delete('plan'); history.replaceState(null, '', url);
+    updateCheckout();
+  });
   const pay = async () => {
     const plan = selectedPlan(); if (!plan) throw new Error('Este plan no está disponible en la API. Elige otro.');
     if (!(await platform.business())) { notify('Primero registra tu negocio en Perfil.'); location.assign('/profile'); return; }
@@ -145,6 +176,7 @@ async function checkout() {
     const plan = selectedPlan();
     if (!plan) { notify('Selecciona un plan disponible.'); return; }
     localStorage.setItem('checkout_selected_id', plan.id);
+    localStorage.setItem('checkout_plan', plan.id);
     location.assign('/checkout/payment?plan=' + encodeURIComponent(plan.id));
   });
   captureForm('card-form', pay);
@@ -157,7 +189,27 @@ const billingStatus: Record<string, { label: string; badge: string; dot: string;
   VENCIDO: { label: 'Vencido', badge: 'bg-red-100 border-red-200 text-red-700', dot: 'bg-red-600', alert: 'from-red-50 border-red-200', icon: 'bg-red-600', iconName: 'priority_high', pill: 'bg-red-600', title: 'Tu suscripción venció', cta: 'Renovar Plan Ahora' },
   SIN_PLAN: { label: 'Sin plan', badge: 'bg-zinc-100 border-zinc-200 text-zinc-600', dot: 'bg-zinc-400', alert: 'from-zinc-50 border-zinc-200', icon: 'bg-zinc-500', iconName: 'info', pill: 'bg-zinc-500', title: 'Aún no tienes un plan activo', cta: 'Elegir un plan' },
 };
+const usageTone = { ok: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-red-600', muted: 'bg-zinc-300' };
+// El consumo es informativo: si falla no bloquea la página de facturación.
+async function tokenUsage() {
+  const card = $('[data-integration="token-usage"]'); if (!card) return;
+  try {
+    const view = describeUsage(await platform.usage());
+    text('[data-usage-used]', view.used, card); text('[data-usage-limit]', view.limit, card);
+    text('[data-usage-period]', view.period, card); text('[data-usage-detail]', view.detail, card);
+    const track = card.querySelector<HTMLElement>('[data-usage-bar-track]');
+    const bar = card.querySelector<HTMLElement>('[data-usage-bar]');
+    if (track && bar) {
+      track.hidden = view.bar === null;
+      bar.style.width = (view.bar ?? 0) + '%';
+      bar.className = 'h-full rounded-full transition-all ' + usageTone[view.tone];
+    }
+  } catch {
+    text('[data-usage-period]', 'No pudimos cargar el consumo en este momento.', card);
+  }
+}
 async function billing() {
+  void tokenUsage();
   subscription = await platform.subscription();
   const status = billingStatus[subscription.estado] || billingStatus.SIN_PLAN;
   const card = $('[data-integration="billing-plan"]');
