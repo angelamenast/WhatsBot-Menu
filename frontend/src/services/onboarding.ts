@@ -16,10 +16,11 @@ export const PASSWORD_STEP: OnboardingStep = {
 // Pantallas que nunca se bloquean.
 const ALWAYS_ALLOWED = ['/support'];
 
-/** Misma regla que el backend (AccountController): sin lista de proveedores, con 'email' o con la marca password_set. */
-export function accountHasPassword(user: Pick<User, 'app_metadata'>): boolean {
+/** Misma regla que el backend (AccountController): sin lista de proveedores, con 'email', con la marca password_set o con identidad 'email'. */
+export function accountHasPassword(user: Pick<User, 'app_metadata' | 'identities'>): boolean {
   const providers = user.app_metadata?.providers;
-  return !Array.isArray(providers) || providers.includes('email') || user.app_metadata?.password_set === true;
+  return !Array.isArray(providers) || providers.includes('email') || user.app_metadata?.password_set === true
+    || Boolean(user.identities?.some(identity => identity.provider === 'email'));
 }
 
 export const pendingSteps = (hasPassword: boolean): OnboardingStep[] => hasPassword ? [] : [PASSWORD_STEP];

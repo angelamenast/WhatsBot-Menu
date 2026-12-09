@@ -52,7 +52,7 @@ export function showOnboardingBanner(pending: OnboardingStep[]) {
 async function advance(button: HTMLButtonElement) {
   button.disabled = true;
   try {
-    const account = await syncUserSession();
+    const account = await syncUserSession({ force: true });
     if (!pendingSteps(account?.hasPassword ?? true).length) { notify('¡Listo! Ya puedes entrar con tu correo y contraseña.', 'success'); location.assign('/orders'); return; }
     document.getElementById('password-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     (document.getElementById('new-password') as HTMLInputElement | null)?.focus({ preventScroll: true });

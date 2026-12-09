@@ -36,10 +36,11 @@ async function readCurrentProfile(): Promise<UserProfileData> {
   return profile;
 }
 
-export function syncUserSession(): Promise<UserProfileData|null> {
+export function syncUserSession(options: { force?: boolean } = {}): Promise<UserProfileData|null> {
   const token = localStorage.getItem('auth_token');
   if (!token) return Promise.resolve(null);
-  if (pending && pendingToken === token) return pending;
+  // force: después de cambiar la cuenta no sirve una lectura que empezó antes del cambio.
+  if (!options.force && pending && pendingToken === token) return pending;
   const operation = readCurrentProfile();
   pending = operation; pendingToken = token;
   void operation.finally(() => { if (pending === operation) pending = null; }).catch(() => {});
