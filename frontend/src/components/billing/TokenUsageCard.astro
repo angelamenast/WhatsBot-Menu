@@ -1,0 +1,28 @@
+---
+// Consumo de IA del periodo: lo llena view-integration con GET /subscriptions/usage.
+---
+
+<section data-integration="token-usage" class="rounded-2xl bg-white border border-zinc-200/80 p-5 sm:p-7 shadow-xs min-w-0" aria-labelledby="token-usage-title">
+  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+    <div class="flex items-start gap-3 min-w-0">
+      <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">data_usage</span>
+      </div>
+      <div class="min-w-0">
+        <h2 id="token-usage-title" class="text-lg font-bold text-zinc-900">Consumo del agente de IA</h2>
+        <p data-usage-period class="text-sm text-zinc-500">Cargando consumo…</p>
+      </div>
+    </div>
+    <p class="text-right shrink-0">
+      <span data-usage-used class="text-2xl font-extrabold text-zinc-900">—</span>
+      <span data-usage-limit class="ml-1 text-sm text-zinc-500">tokens</span>
+    </p>
+  </div>
+  <div data-usage-bar-track class="mt-5 h-2.5 w-full rounded-full bg-zinc-100 overflow-hidden" hidden>
+    <div data-usage-bar class="h-full rounded-full bg-emerald-500 transition-all" style="width: 0%"></div>
+  </div>
+  <p data-usage-detail class="mt-3 text-sm text-zinc-600"></p>
+  <p class="mt-3 text-xs text-zinc-400">
+    Los tokens son las unidades de texto que el agente lee y escribe al responder a tus clientes. Se cuentan por negocio y se reinician cada periodo de tu plan.
+  </p>
+</section>

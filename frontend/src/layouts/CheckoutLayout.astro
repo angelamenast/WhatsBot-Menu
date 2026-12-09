@@ -8,7 +8,7 @@ interface Props {
   title?: string;
 }
 
-const { title = "WhatsBot - Checkout" } = Astro.props;
+const { title = "Pago del plan | Tremia" } = Astro.props;
 ---
 
 <html lang="es" data-app-state={requireSession ? "loading" : undefined} data-identity-state={requireSession ? "loading" : undefined}>
@@ -45,7 +45,7 @@ const { title = "WhatsBot - Checkout" } = Astro.props;
         <div class="flex items-center gap-space-md">
           <a
             class="flex items-center gap-space-xs text-on-surface-variant hover:text-on-surface transition-colors py-space-xs pr-space-sm"
-            href="/register"
+            href="/billing"
           >
             <span class="material-symbols-outlined text-body-lg"
               >arrow_back</span
@@ -55,29 +55,8 @@ const { title = "WhatsBot - Checkout" } = Astro.props;
             >
           </a>
           <div class="h-4 w-px bg-surface-container-high hidden sm:block"></div>
-          <a class="flex items-center gap-space-sm" href="/">
-            <Logo />
-          </a>
+          <Logo href="/orders" />
         </div>
-
-        <nav class="hidden md:flex items-center gap-space-base">
-          <a
-            class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-space-xs rounded-lg"
-            href="/checkout/plans">Checkout</a
-          >
-          <a
-            class="transition-colors px-space-sm py-space-xs bg-primary-container text-on-primary-container font-semibold rounded-lg"
-            href="#">Resumen</a
-          >
-          <a
-            class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-space-xs rounded-lg"
-            href="/checkout/payment">Pago</a
-          >
-          <a
-            class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-space-xs rounded-lg"
-            href="#">Facturas</a
-          >
-        </nav>
 
         <div class="flex items-center gap-space-md">
           <div
@@ -88,7 +67,7 @@ const { title = "WhatsBot - Checkout" } = Astro.props;
             >
             <span
               class="font-label-sm text-label-sm text-on-surface-variant tracking-wide font-medium"
-              >SSL 256-Bit</span
+              >Conexión segura</span
             >
           </div>
           <div
@@ -120,7 +99,7 @@ const { title = "WhatsBot - Checkout" } = Astro.props;
               >verified_user</span
             >
             <span class="font-label-sm text-label-sm"
-              >Seguridad Grado Bancario</span
+              >Pago procesado por Wompi</span
             >
           </div>
           <span class="text-outline-variant">•</span>
@@ -129,17 +108,13 @@ const { title = "WhatsBot - Checkout" } = Astro.props;
               >schedule</span
             >
             <span class="font-label-sm text-label-sm"
-              >Cancela cuando quieras</span
+              >Sin permanencia: pagas cada periodo</span
             >
           </div>
         </div>
         <div class="flex items-center gap-space-lg">
-          <a
-            class="font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors"
-            href="#">Términos y Privacidad</a
-          >
           <span class="font-body-sm text-body-sm text-on-surface-variant"
-            >© 2026 WhatsBot Inc.</span
+            >© 2026 Tremia</span
           >
         </div>
       </div>

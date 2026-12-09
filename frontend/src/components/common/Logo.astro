@@ -3,12 +3,15 @@
 interface Props {
   class?: string;
   size?: number;
+  // Dentro de la app el logo lleva al panel; en las páginas públicas, al inicio.
+  href?: string;
 }
 
-const { class: className = "", size = 40 } = Astro.props;
+const { class: className = "", size = 40, href = "/" } = Astro.props;
+const label = href === "/" ? "Tremia, ir al inicio" : "Tremia, ir a mi panel";
 ---
 
-<a href="/" class={`inline-flex items-center group ${className}`} aria-label="Tremia, ir al inicio">
+<a href={href} class={`inline-flex items-center group ${className}`} aria-label={label}>
   <img
     src="/logo.png"
     alt="Tremia"

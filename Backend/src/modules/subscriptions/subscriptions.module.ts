@@ -7,6 +7,9 @@ import { SubscriptionsController } from './infrastructure/presentation/controlle
 import { ObtenerEstadoSuscripcionUseCase } from './application/use-cases/obtener-estado-suscripcion.use-case';
 import { IniciarRenovacionUseCase } from './application/use-cases/iniciar-renovacion.use-case';
 import { ConsultarRenovacionUseCase } from './application/use-cases/consultar-renovacion.use-case';
+import { ObtenerConsumoTokensUseCase } from './application/use-cases/obtener-consumo-tokens.use-case';
+import { CONSUMO_TOKENS_REPOSITORY } from './domain/repositories/consumo-tokens.repository';
+import { SupabaseConsumoTokensRepository } from './infrastructure/persistence/supabase-consumo-tokens.repository';
 import { ProcesarVencimientosUseCase } from './application/use-cases/procesar-vencimientos.use-case';
 import { CORREO_PORT } from './application/ports/out/correo.port';
 import { SUSCRIPCION_CONSULTA_REPOSITORY } from './domain/repositories/suscripcion-consulta.repository';
@@ -42,9 +45,12 @@ import { WompiPaymentGatewayAdapter } from '../payments/infrastructure/adapters/
     ObtenerEstadoSuscripcionUseCase,
     IniciarRenovacionUseCase,
     ConsultarRenovacionUseCase,
+    ObtenerConsumoTokensUseCase,
     ProcesarVencimientosUseCase,
     SupabaseSuscripcionConsultaRepository,
     { provide: SUSCRIPCION_CONSULTA_REPOSITORY, useExisting: SupabaseSuscripcionConsultaRepository },
+    SupabaseConsumoTokensRepository,
+    { provide: CONSUMO_TOKENS_REPOSITORY, useExisting: SupabaseConsumoTokensRepository },
     SupabaseVencimientosRepository,
     { provide: VENCIMIENTOS_REPOSITORY, useExisting: SupabaseVencimientosRepository },
     // Clases de payments (HU-8.1) reutilizadas tal cual: no se duplica su código, solo se

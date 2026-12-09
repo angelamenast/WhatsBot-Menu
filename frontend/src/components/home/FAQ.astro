@@ -1,0 +1,30 @@
+---
+const faqs = [
+  { q: "¿Necesito WhatsApp Business?", a: "Sí. Tu número debe estar registrado en WhatsApp Business Platform (Cloud API) de Meta. Desde Tremia lo vinculas con el Phone number ID y el WhatsApp Business Account ID." },
+  { q: "¿Hay prueba gratis?", a: "No. Para que el agente atienda a tus clientes necesitas un plan vigente. Puedes crear tu cuenta, registrar tu negocio y cargar tu catálogo antes de pagar." },
+  { q: "¿Cómo pago y qué pasa si el plan vence?", a: "Pagas en línea con Wompi; Tremia no recibe ni guarda los datos de tu tarjeta. Si el plan vence, el agente deja de responder y puedes consultar tu información, pero no modificar pedidos hasta renovar." },
+  { q: "¿El agente puede inventar precios o productos?", a: "No. Responde solo con la información de tu catálogo y siempre en español. Tus indicaciones ajustan el estilo, no sus reglas." },
+  { q: "¿Puedo apagar el agente?", a: "Sí, en cualquier momento. Mientras está apagado, tus clientes reciben el mensaje que tú definas." },
+  { q: "¿Quién confirma los pedidos?", a: "Tú. Cada pedido llega a tu tablero y decides si lo confirmas o lo cancelas; el cliente recibe el aviso por WhatsApp." },
+];
+---
+
+<section class="py-24 bg-surface-container-low" id="preguntas">
+  <div class="max-w-3xl mx-auto px-gutter-mobile md:px-gutter-desktop">
+    <div class="text-center mb-12">
+      <p class="text-sm font-semibold uppercase tracking-wider text-primary">Preguntas frecuentes</p>
+      <h2 class="mt-2 text-3xl md:text-4xl font-bold text-on-surface">Lo que suelen preguntarnos</h2>
+    </div>
+    <div class="flex flex-col gap-3">
+      {faqs.map((faq) => (
+        <details class="group rounded-2xl bg-surface-container-lowest border border-border-technical px-6 py-5 ambient-shadow">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-on-surface">
+            {faq.q}
+            <span class="material-symbols-outlined text-primary transition-transform group-open:rotate-45" aria-hidden="true">add</span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-on-surface-variant">{faq.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

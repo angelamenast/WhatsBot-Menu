@@ -1,0 +1,29 @@
+---
+const steps = [
+  { icon: "storefront", title: "Crea tu cuenta y registra tu negocio", text: "Con tu correo o con Google, en un par de minutos." },
+  { icon: "workspace_premium", title: "Elige tu plan", text: "Pagas en línea con Wompi. Tremia no guarda los datos de tu tarjeta." },
+  { icon: "link", title: "Vincula tu WhatsApp Business", text: "Conecta el número de tu negocio con los datos de Meta." },
+  { icon: "menu_book", title: "Carga tu catálogo y enciende el agente", text: "Añade tus productos uno a uno o desde un archivo CSV." },
+];
+---
+
+<section class="py-24 bg-surface" id="como-funciona">
+  <div class="max-w-7xl mx-auto px-gutter-mobile md:px-gutter-desktop">
+    <div class="text-center mb-14 max-w-2xl mx-auto">
+      <p class="text-sm font-semibold uppercase tracking-wider text-primary">Cómo funciona</p>
+      <h2 class="mt-2 text-3xl md:text-4xl font-bold text-on-surface">Tu negocio atendiendo por WhatsApp en cuatro pasos</h2>
+    </div>
+    <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {steps.map((step, index) => (
+        <li class="relative rounded-2xl bg-surface-container-lowest border border-border-technical p-6 ambient-shadow">
+          <span class="absolute top-6 right-6 text-4xl font-extrabold text-orange-light" aria-hidden="true">{index + 1}</span>
+          <div class="bg-orange-light w-12 h-12 rounded-xl flex items-center justify-center mb-5">
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">{step.icon}</span>
+          </div>
+          <h3 class="font-bold text-on-surface">{step.title}</h3>
+          <p class="mt-2 text-sm text-on-surface-variant">{step.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

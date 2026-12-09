@@ -92,3 +92,5 @@ html[data-app-state="error"] [data-page-spinner] { display: none; }
 [data-page-retry] { border: 0; border-radius: 12px; padding: 10px 18px; background: var(--color-primary, #f97316); color: white; font-weight: 600; cursor: pointer; }
 @keyframes page-data-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { [data-page-spinner] { animation: none; } }
+
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
