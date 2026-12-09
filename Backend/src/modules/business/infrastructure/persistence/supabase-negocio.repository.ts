@@ -3,6 +3,9 @@ import { SupabaseService } from '../../../../shared/supabase/supabase.service';
 import type { NegocioRepository, CrearNegocioData, ActualizarNegocioData } from '../../domain/repositories/negocio.repository';
 import { Negocio } from '../../domain/entities/negocio.entity';
 import { NegocioMapper } from './negocio.mapper';
+import { NegocioYaExisteError } from '../../domain/errors/business.errors';
+
+const PG_UNIQUE_VIOLATION = '23505';
 
 @Injectable()
 export class SupabaseNegocioRepository implements NegocioRepository {
@@ -34,6 +37,10 @@ export class SupabaseNegocioRepository implements NegocioRepository {
       .single();
 
     if (error) {
+      // 23505 = unique_violation: otra petición creó el negocio entre la consulta y el insert (índice uq_negocios_usuario).
+      if (error.code === PG_UNIQUE_VIOLATION) {
+        throw new NegocioYaExisteError();
+      }
       throw new Error(error.message);
     }
 

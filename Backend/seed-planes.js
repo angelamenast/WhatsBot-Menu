@@ -16,13 +16,13 @@ async function run() {
       nombre: 'Básico',
       precio: 15000,
       limite_mensajes: 1000,
-      limite_tokens: null
+      limite_tokens: 3000000
     },
     {
       nombre: 'Pro',
       precio: 35000,
-      limite_mensajes: null,
-      limite_tokens: null
+      limite_mensajes: 10000,
+      limite_tokens: 30000000
     }
   ];
 
