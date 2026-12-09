@@ -42,6 +42,39 @@ describe('AccountController', () => {
       expect(JSON.parse(String((adminCall![1] as RequestInit).body))).toEqual({ app_metadata: { password_set: true } });
       expect(user.app_metadata).toEqual({ providers: ['google'], password_set: true });
     });
+    it('si GoTrue ya tenía esa contraseña (intento anterior sin marca) solo se completa la marca', async () => {
+      const id = '0b8e2f4c-3c1d-4f6a-9e2b-7a5d1c9f3e21';
+      const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+        if (urlOf(input).endsWith('/auth/v1/user')) return new Response(JSON.stringify({ code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' }), { status: 422, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ id, app_metadata: { providers: ['google'], password_set: true } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      });
+      const google = withProviders(['google']);
+      const { user } = await controller.update({ ...google, user: { ...google.user, id } } as unknown as Request & { user: User }, { password: 'same-password' });
+      expect(fetchMock.mock.calls.some(([input]) => urlOf(input).includes(`/auth/v1/admin/users/${id}`))).toBe(true);
+      expect(user.app_metadata).toEqual({ providers: ['google'], password_set: true });
+    });
+    it('si guardar la marca falla una vez, se reintenta', async () => {
+      const id = '0b8e2f4c-3c1d-4f6a-9e2b-7a5d1c9f3e21';
+      let adminCalls = 0;
+      jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+        if (urlOf(input).includes('/admin/users/') && ++adminCalls === 1) return new Response(JSON.stringify({ msg: 'boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ id, app_metadata: { providers: ['google'] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      });
+      const google = withProviders(['google']);
+      const { user } = await controller.update({ ...google, user: { ...google.user, id } } as unknown as Request & { user: User }, { password: 'new-password' });
+      expect(adminCalls).toBe(2);
+      expect(user.app_metadata).toMatchObject({ password_set: true });
+    });
+    it('una cuenta con identidad email (aunque providers solo diga google) debe dar la contraseña actual', async () => {
+      const fetchMock = jest.spyOn(globalThis, 'fetch');
+      const linked = { ...request, user: { ...request.user, app_metadata: { providers: ['google'] }, identities: [{ provider: 'google' }, { provider: 'email' }] } } as unknown as Request & { user: User };
+      await expect(controller.update(linked, { password: 'other-password' })).rejects.toThrow('contraseña actual');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+    it('muestra el motivo de GoTrue cuando el usuario puede resolverlo', async () => {
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ error_code: 'weak_password' }), { status: 422 }));
+      await expect(controller.update(withProviders(['google']), { password: 'abc' })).rejects.toThrow('muy débil');
+    });
     it('una cuenta de Google que ya creó su contraseña debe dar la actual para cambiarla', async () => {
       const fetchMock = jest.spyOn(globalThis, 'fetch');
       const marked = { ...request, user: { ...request.user, app_metadata: { providers: ['google'], password_set: true } } } as unknown as Request & { user: User };

@@ -84,7 +84,7 @@ async function profile() {
   captureForm('password-form', async () => {
     const password = $<HTMLInputElement>('#new-password')?.value || '';
     if (password !== $<HTMLInputElement>('#confirm-new-password')?.value) throw new Error('Las contraseñas no coinciden.');
-    await platform.profile(createPassword ? { password } : { password, currentPassword: $<HTMLInputElement>('#current-password')?.value || '' });
+    const { user: updated } = await platform.profile(createPassword ? { password } : { password, currentPassword: $<HTMLInputElement>('#current-password')?.value || '' });
     $<HTMLFormElement>('#password-form')?.reset();
     $('#new-password')?.dispatchEvent(new Event('input', { bubbles: true }));
     notify(createPassword ? 'Contraseña creada. Ya puedes entrar también con tu correo.' : 'Contraseña actualizada.', 'success');
@@ -92,7 +92,9 @@ async function profile() {
       // Desde ahora la cuenta tiene contraseña: cambiarla pide la actual y el aviso de onboarding desaparece.
       createPassword = false;
       window.dispatchEvent(new CustomEvent('password-mode', { detail: { create: false } }));
-      const account = await syncUserSession(); showOnboardingBanner(pendingSteps(account?.hasPassword ?? true));
+      // El backend ya confirmó la marca en su respuesta; se relee la cuenta sin reutilizar una lectura anterior al cambio.
+      const account = await syncUserSession({ force: true }).catch(() => null);
+      showOnboardingBanner(pendingSteps(accountHasPassword(updated) || (account?.hasPassword ?? true)));
     }
   });
   captureClick('#btn-manage-wa', () => location.assign('/vincular-whatsapp'));

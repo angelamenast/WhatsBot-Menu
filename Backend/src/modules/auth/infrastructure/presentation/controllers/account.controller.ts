@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Patch, Req, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createClient, type User } from '@supabase/supabase-js';
+import { createClient, type User, type UserIdentity } from '@supabase/supabase-js';
 import type { Request } from 'express';
 import { SupabaseAuthGuard } from '../guards/supabase-auth.guard';
 import { UpdateAccountDto } from '../dto/update-account.dto';
@@ -8,10 +8,22 @@ import { UpdateAccountDto } from '../dto/update-account.dto';
 // Una cuenta creada con Google tiene providers = ['google'] aunque después cree una contraseña:
 // Supabase no añade 'email'. Por eso, al crearla, se marca app_metadata.password_set (solo lo
 // escribe el servidor con la service role; el usuario no puede alterarlo).
-export function accountHasPassword(user: Pick<User, 'app_metadata'>): boolean {
+// Algunas versiones de GoTrue sí crean una identidad 'email' al poner la primera contraseña: también cuenta.
+export function accountHasPassword(user: Pick<User, 'app_metadata'> & { identities?: Pick<UserIdentity, 'provider'>[] }): boolean {
   const providers = user.app_metadata?.providers;
-  return !Array.isArray(providers) || providers.includes('email') || user.app_metadata?.password_set === true;
+  return !Array.isArray(providers) || providers.includes('email') || user.app_metadata?.password_set === true
+    || Boolean(user.identities?.some(identity => identity.provider === 'email'));
 }
+
+// Mensajes de GoTrue que el usuario puede resolver por su cuenta; el resto queda en el mensaje genérico.
+const GOTRUE_MESSAGES: Record<string, string> = {
+  weak_password: 'La contraseña es muy débil. Usa al menos 8 caracteres con mayúsculas, números y símbolos.',
+  reauthentication_needed: 'Por seguridad, cierra sesión y vuelve a entrar antes de cambiar la contraseña.',
+  current_password_required: 'Tu cuenta ya tiene una contraseña. Si no la recuerdas, usa "¿Olvidaste tu contraseña?" en el inicio de sesión.',
+  current_password_mismatch: 'Contraseña actual incorrecta',
+  same_password: 'La contraseña nueva debe ser distinta de la actual.',
+  email_exists: 'Ese correo ya está registrado en otra cuenta.',
+};
 
 @Controller('auth/account')
 @UseGuards(SupabaseAuthGuard)
@@ -48,13 +60,22 @@ export class AccountController {
       headers: { apikey: key, Authorization: request.headers.authorization!, 'Content-Type': 'application/json' },
       body: JSON.stringify(changes),
     });
-    const result = await response.json();
-    if (!response.ok) throw new BadRequestException('No se pudo actualizar la cuenta. Comprueba los datos o vuelve a iniciar sesión.');
+    let result = await response.json().catch(() => ({}));
+    const errorCode: string | undefined = result?.error_code ?? result?.code;
+    // GoTrue ya guardó esta misma contraseña antes (un intento anterior que no llegó a dejar la marca, o una
+    // cuenta de Google que la creó antes de existir password_set). Rechazarla dejaría la cuenta atascada en el
+    // onboarding para siempre: GoTrue comprobó que coincide con la guardada, así que solo falta la marca.
+    const alreadyStored = creatingPassword && !response.ok && errorCode === 'same_password' && !changes.email && !changes.data;
+    if (!response.ok && !alreadyStored) {
+      throw new BadRequestException(GOTRUE_MESSAGES[errorCode ?? ''] ?? 'No se pudo actualizar la cuenta. Comprueba los datos o vuelve a iniciar sesión.');
+    }
+    if (alreadyStored) result = { ...request.user };
     if (creatingPassword) {
-      // GoTrue combina app_metadata: solo se añade la marca, sin tocar providers.
+      // GoTrue combina app_metadata: solo se añade la marca, sin tocar providers. Un reintento cubre fallos de red pasajeros.
       const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { error } = await admin.auth.admin.updateUserById(request.user.id, { app_metadata: { password_set: true } });
-      if (error) throw new BadRequestException('La contraseña se creó, pero no se pudo registrar en tu cuenta. Vuelve a intentarlo.');
+      let { error } = await admin.auth.admin.updateUserById(request.user.id, { app_metadata: { password_set: true } });
+      if (error) ({ error } = await admin.auth.admin.updateUserById(request.user.id, { app_metadata: { password_set: true } }));
+      if (error) throw new BadRequestException('La contraseña se creó, pero no se pudo registrar en tu cuenta. Vuelve a intentarlo con la misma contraseña.');
       result.app_metadata = { ...result.app_metadata, password_set: true };
     }
     return { user: result };
