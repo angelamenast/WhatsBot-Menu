@@ -1,4 +1,14 @@
-import { Body, Controller, ForbiddenException, NotFoundException, Get, Post, Patch, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  NotFoundException,
+  Get,
+  Post,
+  Patch,
+  Req,
+  UseGuards,
+  ConflictException,
+} from '@nestjs/common';
 import { CreateNegocioUseCase } from '../../application/use-cases/create-negocio.use-case';
 import { GetNegocioByUsuarioUseCase } from '../../application/use-cases/get-negocio-by-usuario.use-case';
 import { UpdateNegocioUseCase } from '../../application/use-cases/update-negocio.use-case';
@@ -31,7 +41,7 @@ export class BusinessController {
       return await this.createNegocioUseCase.execute(command);
     } catch (error) {
       if (error instanceof NegocioYaExisteError) {
-        throw new ForbiddenException(error.message);
+        throw new ConflictException(error.message);
       }
       throw error;
     }
