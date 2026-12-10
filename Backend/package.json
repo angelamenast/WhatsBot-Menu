@@ -23,7 +23,8 @@
     "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json",
     "test:integration": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --testPathPatterns=\"integration\\.spec\\.ts$\"",
-    "test:agent:int": "cross-env NODE_OPTIONS=--experimental-vm-modules jest src/modules/agent/test/integration --verbose"
+    "test:agent:int": "cross-env NODE_OPTIONS=--experimental-vm-modules jest src/modules/agent/test/integration --verbose",
+    "security:rls-check": "node scripts/security/rls-attack-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

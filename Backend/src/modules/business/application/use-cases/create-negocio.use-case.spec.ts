@@ -38,4 +38,13 @@ describe('CreateNegocioUseCase', () => {
     await expect(useCase.execute(command)).rejects.toThrow(NegocioYaExisteError);
     expect(negocioRepository.crear).not.toHaveBeenCalled();
   });
+
+  it('propaga NegocioYaExisteError si el insert choca con el índice único (petición concurrente)', async () => {
+    negocioRepository.existeNegocioActivoPorUsuario.mockResolvedValue(false);
+    negocioRepository.crear.mockRejectedValue(new NegocioYaExisteError());
+
+    const command = new CreateNegocioCommand('user-1', 'Mi Negocio', '+573001234567');
+
+    await expect(useCase.execute(command)).rejects.toThrow(NegocioYaExisteError);
+  });
 });
