@@ -24,7 +24,7 @@ y, al unirlo a `master`, Railway (backend) y Vercel (frontend) despliegan solos.
 
 | Trabajo | Qué corre | Cuándo |
 | --- | --- | --- |
-| Backend | `npm ci`, `lint`, `build`, `test` (Node de `Backend/.node-version`) | Todo PR y push a develop/master |
+| Backend | `npm ci`, `lint`, `build`, `test`, `test:e2e` (Node de `Backend/.node-version`) | Todo PR y push a develop/master |
 | Frontend | `npm ci`, `test`, `astro check`, `build` (Node 22) | Todo PR y push a develop/master |
 | Integración | `npm run test:int` contra Supabase de pruebas y Wompi sandbox | Solo PR hacia `master` |
 

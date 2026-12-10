@@ -1,6 +1,6 @@
 # CI de WhatsBot Menú (Tremia)
 # Corre en cada pull request y en cada push a develop y master.
-# - Backend: lint, build y pruebas unitarias.
+# - Backend: lint, build, pruebas unitarias y e2e.
 # - Frontend: pruebas, revisión de tipos de Astro y build.
 # - Integración: solo en pull requests hacia master, contra Supabase de PRUEBAS y Wompi sandbox.
 name: CI
@@ -47,6 +47,9 @@ jobs:
 
       - name: Pruebas unitarias
         run: npm test -- --ci
+
+      - name: Pruebas e2e (sin base de datos)
+        run: npm run test:e2e -- --ci
 
   frontend:
     name: Frontend (test, check, build)
