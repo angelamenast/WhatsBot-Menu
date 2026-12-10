@@ -183,7 +183,7 @@ El proceso corre **una vez al día**: con el job interno (8:00 a. m., hora de Co
 Para el frontend no cambia nada: el banner y la restricción siguen saliendo de `GET /api/subscriptions/status`, que ya refleja el vencimiento aunque el job todavía no haya corrido.
 
 ### Correos
-Se envían con [Resend](https://resend.com) (API HTTPS; Render gratuito bloquea SMTP) al correo del dueño del negocio. Llevan HTML y texto plano, la fecha de vencimiento en hora de Colombia y un botón **Renovar plan** que abre `FRONTEND_URL/billing`. Con `EMAIL_PROVIDER=log` (por defecto) no se envían: solo se registran en el log del backend.
+Se envían con [Resend](https://resend.com) (API HTTPS; Render gratuito bloquea SMTP) al correo del dueño del negocio. Llevan HTML y texto plano, la fecha de vencimiento en hora de Colombia y un botón **Renovar plan** que abre `FRONTEND_URL/billing`. Con `EMAIL_PROVIDER=log` (por defecto) no se envían: solo se registran en el log del backend. Los envía el módulo `notifications`, el mismo de la bienvenida y de los correos de pago: ver [correos-transaccionales.md](correos-transaccionales.md).
 
 - **Sin dominio verificado** (`EMAIL_FROM` con `onboarding@resend.dev`): Resend solo entrega al correo con el que se creó la cuenta de Resend. A cualquier otro destinatario responde 403 y la notificación queda en `fallidas`.
 - **Con dominio propio**: en Resend → *Domains* se agrega el dominio (o un subdominio, p. ej. `mail.<dominio>`), se copian los registros SPF/DKIM (y DMARC recomendado) en el DNS del registrador, se verifica y se cambia `EMAIL_FROM` a `Tremia <notificaciones@<dominio>>`. No cambia el código.

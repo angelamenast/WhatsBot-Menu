@@ -1,4 +1,7 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, Optional, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { PUBLICADOR_EVENTOS } from '../../../../../shared/events/publicador-eventos.port';
+import type { PublicadorEventosPort } from '../../../../../shared/events/publicador-eventos.port';
+import { USUARIO_REGISTRADO_EVENT } from '../../../../../shared/events/usuario-registrado.event';
 import { BootstrapProfileDto } from '../dto/bootstrap-profile.dto';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
@@ -11,6 +14,8 @@ export class AuthSessionController {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly configService: ConfigService,
+    // Opcional: avisa a notifications para la bienvenida; no espera ni afecta el bootstrap.
+    @Optional() @Inject(PUBLICADOR_EVENTOS) private readonly eventos?: PublicadorEventosPort,
   ) {}
 
   @Get('me')
@@ -34,6 +39,12 @@ export class AuthSessionController {
       nombre: user.user_metadata.nombre || user.user_metadata.full_name || user.email?.split('@')[0] || 'Usuario',
     }, { onConflict: 'id', ignoreDuplicates: true });
     if (error) throw new BadRequestException('No se pudo preparar el perfil del usuario');
+    // notifications decide si la cuenta es nueva (registro con Google) antes de dar la bienvenida.
+    try {
+      this.eventos?.publicar(USUARIO_REGISTRADO_EVENT, { usuarioId: user.id, email: user.email ?? '', nombre: user.user_metadata.nombre || user.user_metadata.full_name || 'Usuario', metodo: 'google', occurredAt: new Date() });
+    } catch {
+      // Un fallo al avisar no afecta el bootstrap.
+    }
     return { ready: true };
   }
 

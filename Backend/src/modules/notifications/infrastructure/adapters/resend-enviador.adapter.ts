@@ -1,44 +1,34 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type {
-  AlertaPorVencerCorreo,
-  AlertaVencimientoCorreo,
-  CorreoPort,
-} from '../../application/ports/out/correo.port';
-import { enmascararCorreo } from './log-correo.adapter';
-import { plantillaPorVencer, plantillaVencida } from './correo/plantillas-correo';
-import type { CorreoRenderizado } from './correo/plantillas-correo';
+import type { EnviadorCorreoPort, ResultadoEnvio } from '../../application/ports/out/enviador-correo.port';
+import { enmascararCorreo } from '../../domain/correo';
+import type { Correo } from '../../domain/correo';
 
 export const RESEND_API_URL = 'https://api.resend.com/emails';
-export const FRONTEND_URL_POR_DEFECTO = 'http://localhost:4321';
 const TIMEOUT_MS = 10_000;
 const ESPERA_REINTENTO_POR_DEFECTO_MS = 1_000;
 const ESPERA_REINTENTO_MAXIMA_MS = 10_000;
 
 const esperarMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-// Adaptador real de CorreoPort (EMAIL_PROVIDER=resend). Usa la API HTTPS de Resend con el
-// fetch nativo: no requiere dependencias y funciona en Render gratuito, que bloquea SMTP.
-// Sin dominio verificado, Resend solo entrega al correo dueño de la cuenta (remitente
-// onboarding@resend.dev); al verificar el dominio solo cambia EMAIL_FROM.
+// Envío real (EMAIL_PROVIDER=resend). Usa la API HTTPS de Resend con el fetch nativo: no requiere
+// dependencias y funciona en Render gratuito, que bloquea SMTP. Sin dominio verificado, Resend
+// solo entrega al correo dueño de la cuenta; al verificar el dominio solo cambia EMAIL_FROM.
 @Injectable()
-export class ResendCorreoAdapter implements CorreoPort {
+export class ResendEnviadorAdapter implements EnviadorCorreoPort {
   private readonly logger = new Logger('Correo');
   private readonly apiKey?: string;
   private readonly remitente?: string;
-  private readonly urlRenovar: string;
   // Se reemplaza en las pruebas para no esperar de verdad antes del reintento.
   esperar: (ms: number) => Promise<void> = esperarMs;
 
   constructor(configService: ConfigService) {
     this.apiKey = configService.get<string>('RESEND_API_KEY');
     this.remitente = configService.get<string>('EMAIL_FROM');
-    const frontendUrl = configService.get<string>('FRONTEND_URL') ?? FRONTEND_URL_POR_DEFECTO;
-    this.urlRenovar = `${frontendUrl.replace(/\/+$/, '')}/billing`;
   }
 
-  // Lo llama el factory de CORREO_PORT al arrancar: si se eligió Resend sin configurarlo,
-  // la app no inicia (mejor que descubrirlo cuando el job intente enviar).
+  // Lo llama el factory de ENVIADOR_CORREO al arrancar: si se eligió Resend sin configurarlo,
+  // la app no inicia (mejor que descubrirlo cuando haya que enviar).
   validarConfiguracion(): void {
     const faltantes = [
       ['RESEND_API_KEY', this.apiKey],
@@ -52,25 +42,16 @@ export class ResendCorreoAdapter implements CorreoPort {
     }
   }
 
-  async enviarAlertaPorVencer(alerta: AlertaPorVencerCorreo): Promise<void> {
-    await this.enviar(alerta.destinatario, plantillaPorVencer(alerta, this.urlRenovar));
-  }
-
-  async enviarAlertaVencida(alerta: AlertaVencimientoCorreo): Promise<void> {
-    await this.enviar(alerta.destinatario, plantillaVencida(alerta, this.urlRenovar));
-  }
-
-  // Un error aquí lo captura ProcesarVencimientosUseCase por destinatario: se reporta como
-  // notificación fallida y el resto del lote sigue.
-  private async enviar(destinatario: string, correo: CorreoRenderizado): Promise<void> {
+  // Un error aquí lo captura quien envía (job de vencimientos o listener) y no detiene su flujo.
+  async enviar(correo: Correo): Promise<ResultadoEnvio> {
     this.validarConfiguracion();
 
-    let respuesta = await this.llamarApi(destinatario, correo);
+    let respuesta = await this.llamarApi(correo);
 
     // Resend limita las peticiones por segundo: ante un 429 se reintenta una sola vez.
     if (respuesta.status === 429) {
       await this.esperar(this.calcularEspera(respuesta.headers.get('retry-after')));
-      respuesta = await this.llamarApi(destinatario, correo);
+      respuesta = await this.llamarApi(correo);
     }
 
     if (!respuesta.ok) {
@@ -78,19 +59,26 @@ export class ResendCorreoAdapter implements CorreoPort {
     }
 
     const { id } = (await respuesta.json().catch(() => ({}))) as { id?: string };
-    this.logger.log(`Correo enviado a ${enmascararCorreo(destinatario)} | Asunto: ${correo.asunto} | id: ${id ?? '-'}`);
+    this.logger.log(`Correo enviado a ${enmascararCorreo(correo.para)} | Asunto: ${correo.asunto} | id: ${id ?? '-'}`);
+    return { id: id ?? null };
   }
 
-  private llamarApi(destinatario: string, correo: CorreoRenderizado): Promise<Response> {
+  private llamarApi(correo: Correo): Promise<Response> {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${this.apiKey}`,
+      'Content-Type': 'application/json',
+    };
+    // Resend descarta un segundo envío con la misma clave durante 24 h (p. ej. webhooks repetidos).
+    if (correo.claveIdempotencia) {
+      headers['Idempotency-Key'] = correo.claveIdempotencia;
+    }
+
     return fetch(RESEND_API_URL, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         from: this.remitente,
-        to: [destinatario],
+        to: [correo.para],
         subject: correo.asunto,
         html: correo.html,
         text: correo.texto,
